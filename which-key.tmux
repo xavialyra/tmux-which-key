@@ -16,45 +16,18 @@ get_tmux_option() {
     fi
 }
 
+shell_escape() {
+    printf '%q' "$1"
+}
+
 main() {
     local trigger
     trigger=$(get_tmux_option "@which-key-trigger" "Space")
+    local script_cmd
+    script_cmd="$(shell_escape "bash") $(shell_escape "$CURRENT_DIR/scripts/open-popup.sh")"
+    script_cmd+=" '#{pane_id}' '#{client_width}' '#{client_height}'"
 
-    local config
-    config=$(get_tmux_option "@which-key-config" "")
-
-    local popup_height
-    popup_height=$(get_tmux_option "@which-key-popup-height" "16")
-
-    local popup_width
-    popup_width=$(get_tmux_option "@which-key-popup-width" "100")
-
-    local popup_bg
-    popup_bg=$(get_tmux_option "@which-key-popup-bg" "#2E3440")
-
-    local popup_fg
-    popup_fg=$(get_tmux_option "@which-key-popup-fg" "#4C566A")
-
-    local popup_x
-    popup_x=$(get_tmux_option "@which-key-popup-x" "C")
-
-    local popup_y
-    popup_y=$(get_tmux_option "@which-key-popup-y" "S")
-
-    # Build config flag
-    local config_flag=""
-    if [[ -n "$config" ]]; then
-        config_flag="--config $config"
-    fi
-
-    # Build popup command
-    local popup_cmd="tmux display-popup -E"
-    popup_cmd+=" -h $popup_height -w $popup_width"
-    popup_cmd+=" -x $popup_x -y $popup_y"
-    popup_cmd+=" -S 'fg=$popup_fg' -s 'bg=$popup_bg'"
-    popup_cmd+=" '$CURRENT_DIR/scripts/which-key.sh $config_flag #{pane_id}'"
-
-    tmux bind-key "$trigger" run-shell "$popup_cmd"
+    tmux bind-key "$trigger" run-shell "$script_cmd"
 }
 
 main

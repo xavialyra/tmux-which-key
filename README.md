@@ -1,8 +1,8 @@
 # tmux-which-key
 
-A LazyVim-style which-key popup for tmux. Press a trigger key to open a discoverable, keyboard-driven command menu with nested groups, breadcrumb navigation, and Nord-themed colors.
+A which-key-style popup for tmux. Press a trigger key to open a discoverable, keyboard-driven command menu with nested groups, leader-style prefix hints, and colors that follow your tmux theme.
 
-![Nord theme](https://img.shields.io/badge/theme-Nord-88C0D0?style=flat-square)
+![theme](https://img.shields.io/badge/theme-tmux%20status--style-4C566A?style=flat-square)
 ![tmux](https://img.shields.io/badge/tmux-3.3+-green?style=flat-square)
 
 ![tmux-which-key screenshot](https://gist.githubusercontent.com/Nucc/2eb50f2a324d8e79a8f231b16cdb3b4f/raw/screenshot.png)
@@ -11,8 +11,9 @@ A LazyVim-style which-key popup for tmux. Press a trigger key to open a discover
 
 - **Discoverable keybindings** - see all available commands at a glance
 - **Nested groups** - organize commands hierarchically (git, window, session, etc.)
-- **Breadcrumb navigation** - always know where you are in the menu tree
-- **Nord color theme** - clean, readable color scheme using 24-bit true color
+- **Leader-style prefix display** - shows the active prefix sequence like `<Space> p`
+- **Sticky invalid-key feedback** - unknown keys keep the popup open and show a hint instead of silently failing
+- **Tmux theme aware** - defaults to your tmux `status-style` colors while keeping which-key hierarchy readable
 - **JSON configuration** - easy to customize, extend, and share
 - **Five action types** - shell commands (with optional auto-execute), tmux commands, external scripts, popups, and nested groups
 - **Single-keystroke input** - no Enter key required, instant response
@@ -63,7 +64,7 @@ Press `prefix + Space` (default) to open the which-key popup.
 - **Escape** to go back one level or close the menu
 - **Backspace** to go back one level or close the menu
 
-Groups are indicated by a `+` prefix and shown in cyan. Pressing a group key opens its submenu with a breadcrumb showing your navigation path.
+Groups are indicated by a `+` prefix and shown with themed emphasis. Pressing a group key opens its submenu while the header tracks the active prefix sequence, which makes the interaction feel closer to nvim's `which-key`.
 
 ## Configuration
 
@@ -75,10 +76,10 @@ Set these in your `~/.tmux.conf` before loading the plugin:
 |--------|---------|-------------|
 | `@which-key-trigger` | `Space` | Key binding (after prefix) to open the menu |
 | `@which-key-config` | _(auto-detected)_ | Path to a custom JSON config file |
-| `@which-key-popup-height` | `16` | Popup height in lines |
-| `@which-key-popup-width` | `100` | Popup width in characters |
-| `@which-key-popup-bg` | `#2E3440` | Popup background color |
-| `@which-key-popup-fg` | `#4C566A` | Popup border/foreground color |
+| `@which-key-popup-height` | `14` | Popup height in lines |
+| `@which-key-popup-width` | `100` | Target popup width in characters; auto-shrinks and enables compact layout on small tmux clients |
+| `@which-key-popup-bg` | `status-style bg` | Popup background color override |
+| `@which-key-popup-fg` | `status-style fg` | Popup border/foreground color override |
 | `@which-key-popup-x` | `C` | Popup X position (`C` = centered) |
 | `@which-key-popup-y` | `S` | Popup Y position (`S` = status line) |
 
@@ -88,6 +89,9 @@ Example:
 set -g @which-key-config '~/.config/tmux-which-key/config.json'
 set -g @which-key-popup-height '20'
 set -g @which-key-popup-width '120'
+# Optional: override tmux theme inheritance
+set -g @which-key-popup-fg 'colour255'
+set -g @which-key-popup-bg 'colour236'
 set -g @plugin 'Nucc/tmux-which-key'
 ```
 
@@ -102,13 +106,14 @@ To bind `Ctrl-Space` directly (no prefix needed):
 set -g @which-key-trigger 'None'
 
 # Bind Ctrl-Space directly (-n = no prefix)
-bind-key -n C-Space run-shell 'tmux display-popup -E -h 16 -w 100 -x C -y S -S "fg=#4C566A" -s "bg=#2E3440" "~/.tmux/plugins/tmux-which-key/scripts/which-key.sh #{pane_id}"'
+bind-key -n C-Space run-shell 'bash ~/.tmux/plugins/tmux-which-key/scripts/open-popup.sh "#{pane_id}" "#{client_width}" "#{client_height}"'
 ```
 
 To use a custom config with a manual binding:
 
 ```tmux
-bind-key -n C-Space run-shell 'tmux display-popup -E -h 16 -w 100 -x C -y S -S "fg=#4C566A" -s "bg=#2E3440" "~/.tmux/plugins/tmux-which-key/scripts/which-key.sh --config ~/.config/tmux-which-key/config.json #{pane_id}"'
+set -g @which-key-config '~/.config/tmux-which-key/config.json'
+bind-key -n C-Space run-shell 'bash ~/.tmux/plugins/tmux-which-key/scripts/open-popup.sh "#{pane_id}" "#{client_width}" "#{client_height}"'
 ```
 
 ### Custom Config File
